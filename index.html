@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Human Runner — игра, управляемая телом</title>
+<style>
+:root{--ins-t:env(safe-area-inset-top,0px);--ins-b:env(safe-area-inset-bottom,0px);--ins-l:env(safe-area-inset-left,0px);--ins-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;touch-action:none;color:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:calc(12px + var(--ins-l));top:calc(8px + var(--ins-t));z-index:2;pointer-events:none;
+  text-shadow:0 2px 6px #000,0 0 2px #000}
+#score{font-size:clamp(22px,6vw,34px);font-weight:800}
+#sub{font-size:clamp(13px,3.6vw,18px);opacity:.95}
+#dbg{font-size:11px;opacity:.7;margin-top:4px}
+#pip{position:fixed;right:calc(10px + var(--ins-r));top:calc(10px + var(--ins-t));z-index:3;width:30vw;min-width:104px;max-width:200px;
+  aspect-ratio:4/3;border:3px solid #ff5252;border-radius:14px;overflow:hidden;background:#000;transform:scaleX(-1);
+  box-shadow:0 4px 16px rgba(0,0,0,.5);transition:width .2s,border-color .2s}
+#pip.ok{border-color:#3ddc84}
+#pip.big{width:64vw;max-width:440px}
+#pip.off{display:none}
+#pip video,#pip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#pipTxt{position:fixed;right:calc(10px + var(--ins-r));z-index:3;font-size:11px;text-shadow:0 1px 3px #000;opacity:.85;pointer-events:none;text-align:right}
+#msg{position:fixed;left:0;right:0;top:34%;z-index:2;text-align:center;font-weight:800;line-height:1.15;
+  font-size:clamp(26px,7.4vw,54px);text-shadow:0 3px 10px #000,0 0 3px #000;pointer-events:none;padding:0 16px}
+#msg small{display:block;font-size:.42em;font-weight:600;opacity:.92;margin-top:10px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  padding:8px calc(8px + var(--ins-r)) calc(10px + var(--ins-b)) calc(8px + var(--ins-l))}
+button{font:inherit;color:#fff;cursor:pointer}
+#bar button{min-width:58px;height:50px;padding:0 10px;border:0;border-radius:14px;background:rgba(15,22,48,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:12px;line-height:1.1}
+#bar button b{display:block;font-size:19px;font-weight:400}
+#bar button:active{background:rgba(60,90,200,.8)}
+#bar button.hide{display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(10,15,35,.97);border-radius:20px 20px 0 0;
+  padding:16px 18px calc(18px + var(--ins-b));transform:translateY(105%);transition:transform .25s;max-height:78%;overflow:auto;touch-action:pan-y}
+#sheet.open{transform:none}
+#sheet h3{margin:0 0 10px;font-size:18px}
+#sheet label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-size:14px}
+#sheet input[type=range]{width:52%}
+#sheet .row{display:flex;gap:10px;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:12px 16px;background:#2c5cff;font-weight:700;font-size:15px}
+.btn.alt{background:#2a3358}
+#start{position:fixed;inset:0;z-index:8;background:radial-gradient(circle at 50% 20%,#1b2a66,#0b1020 70%);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto}
+#start h1{margin:0;font-size:clamp(30px,9vw,52px)}
+#start p{margin:0;max-width:520px;opacity:.88;font-size:15px;line-height:1.4}
+#start .btn{width:min(86vw,360px);font-size:17px;padding:15px}
+#start .note{font-size:12px;opacity:.6}
+#start .seg{display:flex;gap:8px}
+#start .seg button{border:2px solid #2a3358;background:transparent;border-radius:10px;padding:8px 14px;font-size:14px}
+#start .seg button.on{border-color:#3ddc84;background:rgba(61,220,132,.15)}
+#err{color:#ff8a80;font-size:14px;min-height:18px;max-width:520px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud"><div id="score">Очки: 0</div><div id="sub"></div><div id="dbg"></div></div>
+
+<div id="pip" class="off"><video id="video" playsinline muted autoplay></video><canvas id="skel"></canvas></div>
+<div id="pipTxt"></div>
+
+<div id="msg"></div>
+
+<div id="bar">
+  <button id="bCal"><b>🎯</b>Калибровка</button>
+  <button id="bSkip" class="hide"><b>⏭</b>Пропустить</button>
+  <button id="bPause"><b>⏸</b>Пауза</button>
+  <button id="bCam"><b>🔄</b>Камера</button>
+  <button id="bPip"><b>🔍</b>Окно</button>
+  <button id="bSet"><b>⚙️</b>Настройки</button>
+  <button id="bFull"><b>⛶</b>Экран</button>
+</div>
+
+<div id="sheet">
+  <h3>Настройки</h3>
+  <label>Чувствительность прыжка <input type="range" id="sJ" min="0.5" max="2" step="0.1"></label>
+  <label>Чувствительность приседа <input type="range" id="sC" min="0.5" max="2" step="0.1"></label>
+  <label>Чувствительность шагов <input type="range" id="sS" min="0.5" max="2" step="0.1"></label>
+  <label>Звук <input type="checkbox" id="oSound"></label>
+  <label>Голосовые подсказки <input type="checkbox" id="oVoice"></label>
+  <label>Вибрация <input type="checkbox" id="oVib"></label>
+  <label>Режим «верх тела» (близко к телефону) <input type="checkbox" id="oUpper"></label>
+  <label>Инверсия влево/вправо <input type="checkbox" id="oInv"></label>
+  <div class="row">
+    <button class="btn alt" id="bReset">Сбросить калибровку</button>
+    <button class="btn" id="bClose">Закрыть</button>
+  </div>
+</div>
+
+<div id="start">
+  <h1>🏃 Human Runner</h1>
+  <p>Игра управляется движениями тела: <b>шаг влево/вправо</b> — смена полосы, <b>прыжок</b> — перепрыгнуть барьер, <b>присед</b> — пролезть под балкой.</p>
+  <p>Поставьте телефон на подставку на расстоянии 2–3 м так, чтобы было видно всё тело. Для игры вплотную к телефону включите «верх тела» в настройках.</p>
+  <div class="seg" id="facing"><button data-f="user" class="on">Фронтальная камера</button><button data-f="environment">Основная камера</button></div>
+  <button class="btn" id="bStartCam">📷 Включить камеру и играть</button>
+  <button class="btn alt" id="bStartNo">👆 Играть без камеры (свайпы)</button>
+  <div id="err"></div>
+  <div class="note">Камере нужен HTTPS и разрешение. Нейросеть (~6 МБ) загружается при первом запуске. Видео никуда не отправляется — всё считается на телефоне.</div>
+</div>
+
+<script type="module">
+/*CORE_START*/
+const LANES = [-2.2, 0, 2.2];
+const GRAV = 34, JUMP_V = 12.5, PLAYER_H = 1.8, PHX = 0.30, PHZ = 0.35;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
+const median = a => { if (!a.length) return 0; const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
+
+/* ---------- метрики тела из 33 точек MediaPipe (координаты 0..1) ---------- */
+function computeMetrics(lm, ar) {
+  if (!lm) return null;
+  const ok = (i, t = 0.4) => lm[i] && (lm[i].visibility === undefined || lm[i].visibility >= t);
+  const sh = [11, 12].filter(i => ok(i));
+  if (!sh.length) return null;
+  const shoY = mean(sh.map(i => lm[i].y)), shoX = mean(sh.map(i => lm[i].x));
+  const hp = [23, 24].filter(i => ok(i));
+  const hipY = hp.length ? mean(hp.map(i => lm[i].y)) : null;
+  const hipX = hp.length ? mean(hp.map(i => lm[i].x)) : null;
+  const shW = (ok(11) && ok(12)) ? Math.abs(lm[11].x - lm[12].x) * ar : null;
+  let headY = null;
+  if (ok(0)) headY = lm[0].y;
+  else { const f = [1, 2, 3, 4, 5, 6, 7, 8].filter(i => ok(i)); if (f.length) headY = mean(f.map(i => lm[i].y)); }
+  if (headY === null) headY = shoY - (shW ? shW * 0.6 : 0.08);
+  const an = [27, 28].filter(i => ok(i, 0.5));
+  const feetY = an.length ? mean(an.map(i => lm[i].y)) : null;
+  const x = hipX !== null ? (shoX + hipX) / 2 : shoX;
+  let H;
+  if (feetY !== null) H = feetY - headY;
+  else if (hipY !== null) H = (hipY - shoY) * 3.2;
+  else if (shW !== null) H = shW * 3.9;
+  else H = 0.5;
+  return { x, up: headY * 0.5 + shoY * 0.5, feet: feetY, H: Math.max(H, 0.08), full: feetY !== null };
+}
+
+/* ---------- анализ: шаги, прыжок, присед ---------- */
+class Analyzer {
+  constructor() {
+    this.cfg = { step: 0.07, jump: 0.07, crouch: 0.12, crouchRel: 0.07, sj: 1, sc: 1, ss: 1, invert: false, upper: false };
+    this.base = null; this.sig = null; this.t = 0; this.present = false;
+    this.rise = 0; this.riseUp = 0; this.feetRise = null; this.lat = 0; this.vlat = 0; this.vel = 0;
+    this.crouching = false; this.armed = true; this.lock = 0; this.cLock = 0;
+    this.ev = { jump: false, crouch: false };
+  }
+  setBase(m) {
+    this.base = { x: m.x, up: m.up, feet: m.feet, H: m.H };
+    this.crouching = false; this.armed = true; this.lock = 0.3; this.rise = 0; this.vel = 0;
+  }
+  feed(m, t) {
+    if (!m) { this.present = false; this.crouching = false; this.sig = null; this.t = 0; return; }
+    const dt = this.t ? clamp(t - this.t, 0.005, 0.25) : 0.033;
+    this.t = t; this.present = true;
+    if (!this.sig) this.sig = { ...m };
+    else {
+      const a = 0.72, s = this.sig;
+      s.x = lerp(s.x, m.x, a); s.up = lerp(s.up, m.up, a);
+      s.feet = m.feet == null ? null : (s.feet == null ? m.feet : lerp(s.feet, m.feet, a));
+      s.H = lerp(s.H, m.H, 0.2); s.full = m.full;
+    }
+    if (!this.base) this.setBase(this.sig);
+    const s = this.sig, b = this.base, Hb = Math.max(b.H, 0.1), c = this.cfg;
+    this.riseUp = (b.up - s.up) / Hb;
+    const useFeet = !c.upper && s.feet != null && b.feet != null;
+    this.feetRise = useFeet ? (b.feet - s.feet) / Hb : null;
+    const prev = this.rise;
+    this.rise = useFeet ? (this.riseUp + this.feetRise) / 2 : this.riseUp;
+    this.vel = lerp(this.vel, (this.rise - prev) / dt, 0.6);
+    const lat = -(s.x - b.x) * (c.invert ? -1 : 1);
+    this.vlat = lerp(this.vlat, (lat - this.lat) / dt, 0.5); this.lat = lat;
+    this.lock = Math.max(0, this.lock - dt); this.cLock = Math.max(0, this.cLock - dt);
+
+    // базовая линия плавно следует за медленным дрейфом (шаг к/от камеры)
+    if (Math.abs(this.rise) < 0.03 && !this.crouching && Math.abs(this.vel) < 0.5 && this.armed) {
+      const k = 1 - Math.exp(-dt / 1.2);
+      b.up = lerp(b.up, s.up, k);
+      if (s.feet != null) b.feet = b.feet == null ? s.feet : lerp(b.feet, s.feet, k);
+      b.H = lerp(b.H, s.H, 1 - Math.exp(-dt / 2.5));
+    }
+
+    const jt = c.jump / c.sj, ct = c.crouch / c.sc, cr = c.crouchRel / c.sc;
+    let jumpNow = false;
+    if (this.armed && this.lock <= 0 && !this.crouching) {
+      if (this.rise > jt || (this.rise > jt * 0.5 && this.vel > 1.6)) jumpNow = true;
+    }
+    if (jumpNow) { this.ev.jump = true; this.armed = false; this.lock = 0.45; this.cLock = 0.9; }
+    else if (this.rise < jt * 0.4 && this.lock <= 0) this.armed = true;
+
+    const drop = (this.feetRise != null && this.feetRise > jt * 0.5) ? 0 : -this.riseUp;
+    if (!this.crouching) {
+      if (drop > ct && this.cLock <= 0) { this.crouching = true; this.ev.crouch = true; }
+    } else if (drop < cr) { this.crouching = false; this.lock = Math.max(this.lock, 0.35); }
+  }
+  consume() { const e = this.ev; this.ev = { jump: false, crouch: false }; return e; }
+  laneFor(prev) {
+    const thr = this.cfg.step / this.cfg.ss;
+    const e = this.lat + this.vlat * 0.08;     // небольшое упреждение
+    if (e < -thr) return 0;
+    if (e > thr) return 2;
+    if (Math.abs(e) < thr * 0.55) return 1;
+    return prev;
+  }
+}
+
+/* ---------- мастер калибровки ---------- */
+const WZ_STEPS = ['stand', 'left', 'right', 'crouch', 'jump'];
+const WZ_TEXT = {
+  stand: 'Встаньте прямо по центру кадра и не двигайтесь',
+  left: 'Шаг ВЛЕВО и постойте секунду',
+  right: 'Шаг ВПРАВО и постойте секунду',
+  crouch: 'ПРИСЯДЬТЕ и задержитесь',
+  jump: 'ПОДПРЫГНИТЕ'
+};
+const WZ_VOICE = {
+  stand: 'Встаньте прямо и замрите', left: 'Шаг влево', right: 'Шаг вправо', crouch: 'Присядьте', jump: 'Подпрыгните'
+};
+class Wizard {
+  constructor(an) { this.an = an; this.reset(); }
+  reset() { this.i = 0; this.res = {}; this.done = false; this.msg = ''; this.say = null; this.begin(); }
+  begin() {
+    this.t = 0; this.samples = []; this.peak = 0; this.peakT = 0; this.trig = false;
+    this.gap = this.i === 0 ? 0.4 : 1.5; this.pending = WZ_STEPS[this.i];
+  }
+  get name() { return WZ_STEPS[this.i]; }
+  next() {
+    this.i++;
+    if (this.i >= WZ_STEPS.length) this.finish(); else this.begin();
+    this.stepDone = true;
+  }
+  finish() {
+    const c = this.an.cfg, r = this.res;
+    const st = [r.left, r.right].filter(v => v > 0);
+    if (st.length) c.step = clamp(0.5 * Math.min(...st), 0.03, 0.16);
+    if (r.jump > 0) c.jump = clamp(0.4 * r.jump, 0.035, 0.14);
+    if (r.crouch > 0) { c.crouch = clamp(0.5 * r.crouch, 0.06, 0.25); c.crouchRel = 0.55 * c.crouch; }
+    this.done = true;
+  }
+  skip() { if (this.name === 'stand' && this.an.sig) this.an.setBase(this.an.sig); this.res[this.name] = null; this.next(); }
+  metric() {
+    const a = this.an;
+    switch (this.name) {
+      case 'left': return -a.lat;
+      case 'right': return a.lat;
+      case 'crouch': return -a.riseUp;
+      case 'jump': return a.rise;
+    }
+    return 0;
+  }
+  update(dt) {
+    this.say = null; this.stepDone = false;
+    if (this.done) return;
+    if (this.gap > 0) {
+      this.gap -= dt;
+      if (this.gap <= 0 && this.pending) { this.say = this.pending; this.pending = null; }
+      return;
+    }
+    const a = this.an, name = this.name;
+    if (!a.present || !a.sig) { this.samples = []; this.t = 0; this.msg = 'Вас не видно в кадре'; return; }
+    this.msg = '';
+    this.t += dt;
+    if (name === 'stand') {
+      this.samples.push({ ...a.sig });
+      if (this.t >= 1.6) {
+        const xs = this.samples.map(s => s.x), us = this.samples.map(s => s.up), Hs = this.samples.map(s => s.H);
+        const H = median(Hs);
+        if (Math.max(...xs) - Math.min(...xs) > 0.06 || Math.max(...us) - Math.min(...us) > 0.12 * Math.max(H, 0.12)) {
+          this.samples = []; this.t = 0; this.msg = 'Стойте неподвижно';
+          return;
+        }
+        const fs = this.samples.map(s => s.feet).filter(v => v != null);
+        a.setBase({ x: median(xs), up: median(us), H, feet: fs.length > this.samples.length / 2 ? median(fs) : null });
+        this.next();
+      }
+      return;
+    }
+    const v = this.metric();
+    const min = { left: 0.025, right: 0.025, crouch: 0.05, jump: 0.03 }[name];
+    if (v > this.peak) { this.peak = v; this.peakT = this.t; }
+    if (!this.trig && this.peak > min) this.trig = true;
+    if (this.trig && (v < this.peak * 0.4 || this.t - this.peakT > 0.7)) { this.res[name] = this.peak; this.next(); return; }
+    if (this.t > 10) { this.res[name] = null; this.msg = 'Шаг пропущен'; this.next(); }
+  }
+}
+
+/* ---------- игра ---------- */
+class Game {
+  constructor(rng) { this.rng = rng || Math.random; this.dist = 0; this.reset(); }
+  ri(n) { return Math.floor(this.rng() * n); }
+  reset() {
+    this.speed = 14; this.dist = 0; this.coins = 0; this.lane = 1; this.x = 0; this.y = 0; this.vy = 0;
+    this.scaleY = 1; this.crouchT = 0; this.jumpBuf = 0; this.obstacles = []; this.coinList = [];
+    this.spawnAcc = 0; this.nextSpawn = 12; this.dead = false;
+  }
+  get score() { return Math.floor(this.dist) + this.coins * 10; }
+  addObs(kind, ln, z) {
+    const x = LANES[ln];
+    let o;
+    if (kind === 'block') o = { kind, x, y: 0.5, z, hx: 0.9, hy: 0.5, hz: 0.6, c: [240, 140, 40] };
+    else if (kind === 'tall') o = { kind, x, y: 1.7, z, hx: 0.95, hy: 1.7, hz: 2.5, c: [205, 40, 50] };
+    else { const w = kind === 'beam_all' ? 3.3 : 1.0; o = { kind, x: kind === 'beam_all' ? 0 : x, y: 1.65, z, hx: w, hy: 0.25, hz: 0.4, c: [240, 215, 30], posts: true }; }
+    this.obstacles.push(o);
+  }
+  addCoin(ln, z, y) { this.coinList.push({ x: LANES[ln], y, z }); }
+  coinLine(ln, z, y) { for (let i = 0; i < 6; i++) this.addCoin(ln, z - i * 2, y); }
+  spawnRow() {
+    const z = -90, free = this.ri(3);
+    switch (this.ri(8)) {
+      case 0: this.addObs('block', this.ri(3), z); break;
+      case 1: for (let i = 0; i < 3; i++) if (i !== free) this.addObs('block', i, z); this.coinLine(free, z, 1); break;
+      case 2: this.addObs('tall', this.ri(3), z); break;
+      case 3: this.addObs('beam_all', 1, z); break;
+      case 4: for (let i = 0; i < 3; i++) if (i !== free) this.addObs('tall', i, z); this.coinLine(free, z, 1); break;
+      case 5: { const a = this.ri(3); this.addObs('beam', a, z); this.coinLine((a + 1) % 3, z, 1); break; }
+      case 6: { const b = this.ri(3); this.addObs('block', b, z); this.addCoin(b, z + 1.2, 2); this.addCoin(b, z, 2.3); this.addCoin(b, z - 1.2, 2); break; }
+      default: this.coinLine(this.ri(3), z, 1);
+    }
+  }
+  /* inp: {lane, jump, crouch, crouchStart}; возвращает список событий */
+  update(dt, inp) {
+    const out = [];
+    if (inp.jump) this.jumpBuf = 0.2;
+    this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+    this.lane = inp.lane;
+    this.speed = Math.min(32, this.speed + dt * 0.2);
+    const dz = this.speed * dt;
+    this.dist += dz;
+
+    if (this.jumpBuf > 0 && this.y <= 0.001) { this.vy = JUMP_V; this.jumpBuf = 0; this.crouchT = 0; out.push('jump'); }
+    if (inp.crouchStart && this.y <= 0.001) this.crouchT = 0.45;
+    if (inp.crouch) { if (this.y <= 0.001) this.crouchT = Math.max(this.crouchT, 0.3); else this.vy -= GRAV * 1.5 * dt; }
+    this.crouchT = Math.max(0, this.crouchT - dt);
+    this.vy -= GRAV * dt; this.y += this.vy * dt;
+    if (this.y <= 0) { if (this.vy < -3) out.push('land'); this.y = 0; this.vy = 0; }
+    this.x += (LANES[this.lane] - this.x) * Math.min(1, 18 * dt);
+    this.scaleY += ((this.crouchT > 0 && this.y < 0.05 ? 0.5 : 1) - this.scaleY) * Math.min(1, 18 * dt);
+
+    this.spawnAcc += dz;
+    if (this.spawnAcc >= this.nextSpawn) { this.spawnAcc = 0; this.nextSpawn = 20 + this.rng() * 10; this.spawnRow(); }
+
+    const lo = this.y, hi = this.y + PLAYER_H * this.scaleY, px = this.x;
+    for (const o of this.obstacles) o.z += dz;
+    this.obstacles = this.obstacles.filter(o => o.z < 4);
+    for (const o of this.obstacles) {
+      if (Math.abs(px - o.x) < PHX + o.hx && Math.abs(o.z) < PHZ + o.hz && lo < o.y + o.hy && hi > o.y - o.hy) {
+        this.dead = true; out.push('crash'); return out;
+      }
+    }
+    for (const c of this.coinList) c.z += dz;
+    this.coinList = this.coinList.filter(c => {
+      if (c.z > 4) return false;
+      if (Math.abs(c.z) < 0.7 && Math.abs(px - c.x) < 0.8 && c.y > lo - 0.2 && c.y < hi + 0.1) { this.coins++; out.push('coin'); return false; }
+      return true;
+    });
+    return out;
+  }
+}
+/*CORE_END*/
+
+/* ====================================================================== */
+/*                         Интерфейс, камера, рендер                      */
+/* ====================================================================== */
+const $ = id => document.getElementById(id);
+const MP_VER = '0.10.14';
+const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VER;
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+const an = new Analyzer();
+const wiz = new Wizard(an);
+const game = new Game();
+const S = {
+  state: 'start', facing: 'user', camOn: false, landmarker: null, delegate: '',
+  sound: true, voice: true, vib: true, calibrated: false, best: 0, showPip: true,
+  kbLane: 1, kbJump: false, kbCrouch: 0, cd: 0, cdSamples: [], deadT: 0, paused: false,
+  detMs: 0, detFps: 0, lastDet: 0, lastVT: -1, lastSeen: 0, lm: null, flash: 0, hudT: 0
+};
+
+/* ---------- сохранение ---------- */
+function save() {
+  try { localStorage.setItem('hr_web_v1', JSON.stringify({ cfg: an.cfg, calibrated: S.calibrated, best: S.best, sound: S.sound, voice: S.voice, vib: S.vib, showPip: S.showPip, facing: S.facing })); } catch (e) {}
+}
+function load() {
+  try {
+    const o = JSON.parse(localStorage.getItem('hr_web_v1') || 'null');
+    if (!o) return;
+    Object.assign(an.cfg, o.cfg || {});
+    for (const k of ['calibrated', 'best', 'sound', 'voice', 'vib', 'showPip', 'facing']) if (o[k] !== undefined) S[k] = o[k];
+  } catch (e) {}
+}
+
+/* ---------- звук и вибрация ---------- */
+let actx = null;
+function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return actx; }
+function beep(f, d = 0.1, type = 'sine', vol = 0.15, f2) {
+  if (!S.sound) return;
+  const a = audio(); if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, a.currentTime);
+    if (f2) o.frequency.linearRampToValueAtTime(f2, a.currentTime + d);
+    g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + d);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d);
+  } catch (e) {}
+}
+function speak(t) {
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {}
+}
+function vib(ms) { if (S.vib && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+
+/* ---------- сообщения ---------- */
+function msg(t, sub) { $('msg').innerHTML = t ? t + (sub ? '<small>' + sub + '</small>' : '') : ''; }
+function setState(s) {
+  S.state = s;
+  $('bSkip').classList.toggle('hide', s !== 'wizard');
+  $('bPause').firstChild.textContent = S.paused ? '▶' : '⏸';
+}
+
+/* ---------- камера и нейросеть ---------- */
+const video = $('video'), skel = $('skel'), sctx = skel.getContext('2d');
+let stream = null;
+
+async function startCamera() {
+  stopCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Камера недоступна: откройте страницу по HTTPS.');
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  video.srcObject = stream;
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => { video.onloadedmetadata = () => r(); });
+  const vw = video.videoWidth, vh = video.videoHeight;
+  $('pip').style.aspectRatio = vw + '/' + vh;
+  skel.width = 320; skel.height = Math.round(320 * vh / vw);
+  S.lastVT = -1; S.camOn = true;
+  $('pip').classList.toggle('off', !S.showPip);
+}
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  S.camOn = false; an.feed(null, 0);
+}
+async function initLandmarker() {
+  if (S.landmarker) return;
+  const mod = await import(MP_BASE + '/vision_bundle.mjs');
+  const fileset = await mod.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
+  const mk = delegate => mod.PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: 'VIDEO', numPoses: 1,
+    minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
+  });
+  try { S.landmarker = await mk('GPU'); S.delegate = 'GPU'; }
+  catch (e) { S.landmarker = await mk('CPU'); S.delegate = 'CPU'; }
+}
+
+const BONES = [
+  ['head', [[11, 12]]], ['arms', [[11, 13], [13, 15], [12, 14], [14, 16]]],
+  ['torso', [[11, 23], [12, 24], [23, 24]]], ['legs', [[23, 25], [25, 27], [24, 26], [26, 28]]]
+];
+const BCOL = { head: '#ffd600', arms: '#00e676', torso: '#00b0ff', legs: '#ff4081' };
+function drawSkeleton(lm) {
+  const w = skel.width, h = skel.height;
+  sctx.clearRect(0, 0, w, h);
+  if (!lm) return;
+  const ok = i => lm[i] && (lm[i].visibility === undefined || lm[i].visibility > 0.4);
+  sctx.lineWidth = 4; sctx.lineCap = 'round';
+  for (const [part, pairs] of BONES) {
+    sctx.strokeStyle = BCOL[part];
+    for (const [a, b] of pairs) if (ok(a) && ok(b)) { sctx.beginPath(); sctx.moveTo(lm[a].x * w, lm[a].y * h); sctx.lineTo(lm[b].x * w, lm[b].y * h); sctx.stroke(); }
+  }
+  sctx.fillStyle = BCOL.head;
+  if (ok(0)) { sctx.beginPath(); sctx.arc(lm[0].x * w, lm[0].y * h, 7, 0, 7); sctx.fill(); }
+  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+    if (!ok(i)) continue;
+    sctx.fillStyle = i < 17 ? BCOL.arms : (i < 25 ? BCOL.torso : BCOL.legs);
+    sctx.beginPath(); sctx.arc(lm[i].x * w, lm[i].y * h, 5, 0, 7); sctx.fill();
+  }
+}
+
+function detect(nowMs) {
+  if (!S.camOn || !S.landmarker || video.readyState < 2 || video.currentTime === S.lastVT) return;
+  S.lastVT = video.currentTime;
+  const t0 = performance.now();
+  let res;
+  try { res = S.landmarker.detectForVideo(video, nowMs); } catch (e) { return; }
+  const dtm = performance.now() - t0;
+  S.detMs = lerp(S.detMs, dtm, 0.1);
+  if (S.lastDet) S.detFps = lerp(S.detFps, 1000 / Math.max(1, nowMs - S.lastDet), 0.1);
+  S.lastDet = nowMs;
+  const lm = res && res.landmarks && res.landmarks[0] ? res.landmarks[0] : null;
+  S.lm = lm;
+  drawSkeleton(lm);
+  const m = computeMetrics(lm, video.videoWidth / video.videoHeight);
+  if (m) S.lastSeen = nowMs / 1000;
+  an.feed(m, nowMs / 1000);
+  $('pip').classList.toggle('ok', !!m);
+}
+
+/* ---------- рендер (псевдо-3D на canvas) ---------- */
+const FOG = [170, 205, 238];
+const rgb = (c, m, fg) => {
+  const r = lerp(c[0] * m, FOG[0], fg), g = lerp(c[1] * m, FOG[1], fg), b = lerp(c[2] * m, FOG[2], fg);
+  return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+};
+const hash = n => { let x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+class Renderer {
+  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.camX = 0; this.roll = 0; this.lastX = 0; this.shake = 0; this.resize(); }
+  resize() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    this.W = innerWidth; this.H = innerHeight;
+    this.cv.width = Math.round(this.W * d); this.cv.height = Math.round(this.H * d);
+    this.g.setTransform(d, 0, 0, d, 0, 0);
+  }
+  poly(pts, color) {
+    const g = this.g; g.fillStyle = color; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); g.fill();
+  }
+  box(P, cx, cy, cz, hx, hy, hz, c, camX, camY) {
+    const x0 = cx - hx, x1 = cx + hx, y0 = cy - hy, y1 = cy + hy, z0 = cz - hz, z1 = cz + hz;
+    const A = P(x0, y0, z1), B = P(x1, y0, z1), C = P(x1, y1, z1), D = P(x0, y1, z1);
+    const E = P(x0, y1, z0), F = P(x1, y1, z0), Gp = P(x1, y0, z0), Hh = P(x0, y0, z0);
+    if (!A || !B || !C || !D || !E || !F || !Gp || !Hh) return;
+    const fg = clamp((A[3] - 12) / 85, 0, 1);
+    if (camX < x0) this.poly([Hh, A, D, E], rgb(c, 0.72, fg));
+    if (camX > x1) this.poly([Gp, B, C, F], rgb(c, 0.72, fg));
+    if (camY > y1) this.poly([D, C, F, E], rgb(c, 1.2, fg));
+    this.poly([A, B, C, D].map(p => [p[0], p[1]]), rgb(c, 1, fg));
+    // A..D записаны как (низ-лево, низ-право, верх-право, верх-лево) в экранных координатах «y вниз»: перекрашиваем корректно
+  }
+  draw(game, dt, ui) {
+    const g = this.g, W = this.W, H = this.H;
+    const px = game.x;
+    this.camX = lerp(this.camX, px * 0.75, 1 - Math.exp(-9 * dt));
+    const vx = (px - this.lastX) / Math.max(dt, 0.001); this.lastX = px;
+    this.roll = lerp(this.roll, clamp(-vx * 0.010, -0.10, 0.10), 1 - Math.exp(-8 * dt));
+    this.shake = Math.max(0, this.shake - dt * 2.5);
+    const camX = this.camX, camY = 3.6 + game.y * 0.3, camZ = 6.5;
+    const f = Math.min(W * 1.05, H * 1.1) * (1 - (game.speed - 14) * 0.004);
+    const hy = H * 0.30;
+    const yaw = (px * 0.95 - camX) / 22;
+    const vp = W / 2 - yaw * f + (this.shake ? (Math.random() - 0.5) * 14 * this.shake : 0);
+    const P = (x, y, z) => { const d = camZ - z; if (d < 0.4) return null; const s = f / d; return [vp + (x - camX) * s, hy + (camY - y) * s, s, d]; };
+
+    g.save();
+    g.translate(W / 2, H / 2); g.rotate(this.roll); g.translate(-W / 2, -H / 2);
+    // небо и земля
+    const sky = g.createLinearGradient(0, 0, 0, hy);
+    sky.addColorStop(0, '#3f8fe0'); sky.addColorStop(1, '#bfe3ff');
+    g.fillStyle = sky; g.fillRect(-W, -H, W * 3, hy + H);
+    g.fillStyle = '#41584a'; g.fillRect(-W, hy, W * 3, H * 2);
+    // дорога и тротуары
+    this.poly([P(-3.9, 0, -170), P(3.9, 0, -170), P(3.9, 0, 6), P(-3.9, 0, 6)], '#34373f');
+    this.poly([P(-6.2, 0, -170), P(-3.9, 0, -170), P(-3.9, 0, 6), P(-6.2, 0, 6)], '#8c8f99');
+    this.poly([P(3.9, 0, -170), P(6.2, 0, -170), P(6.2, 0, 6), P(3.9, 0, 6)], '#8c8f99');
+    const off = game.dist % 5;
+    for (const sx of [-1.1, 1.1]) for (let k = 0; k < 35; k++) {
+      const z = 5 - k * 5 + off;
+      const a = P(sx - 0.07, 0.01, z), b = P(sx + 0.07, 0.01, z), c = P(sx + 0.07, 0.01, z - 1.8), d = P(sx - 0.07, 0.01, z - 1.8);
+      if (a && b && c && d) this.poly([a, b, c, d], rgb([240, 240, 240], 1, clamp((a[3] - 12) / 85, 0, 1)));
+    }
+    // дымка у горизонта
+    const fogG = g.createLinearGradient(0, hy - 6, 0, hy + H * 0.16);
+    fogG.addColorStop(0, 'rgba(190,225,255,1)'); fogG.addColorStop(1, 'rgba(190,225,255,0)');
+    g.fillStyle = fogG; g.fillRect(-W, hy - 6, W * 3, H * 0.16 + 6);
+
+    // объекты (дальние рисуются первыми)
+    const items = [];
+    const base = Math.floor(game.dist / 10), doff = game.dist % 10;
+    for (const side of [-1, 1]) for (let i = 0; i < 16; i++) {
+      const idx = base - i, z = -i * 10 + doff;
+      if (z > 1) continue;
+      const hh = 6 + hash(idx * 2 + (side > 0 ? 1 : 0)) * 12, wd = 3 + hash(idx * 3 + side) * 2;
+      const col = [150 + hash(idx + 5) * 80, 150 + hash(idx + 9) * 70, 160 + hash(idx + 13) * 70];
+      items.push({ z, f: () => this.box(P, side * (6.6 + wd / 2), hh / 2, z, wd / 2, hh / 2, 3, col, camX, camY) });
+    }
+    for (const o of game.obstacles) items.push({ z: o.z, f: () => {
+      this.box(P, o.x, o.y, o.z, o.hx, o.hy, o.hz, o.c, camX, camY);
+      if (o.posts) for (const sx of [-1, 1]) this.box(P, o.x + sx * (o.hx - 0.1), 0.75, o.z, 0.09, 0.75, 0.09, [70, 70, 80], camX, camY);
+    } });
+    for (const c of game.coinList) items.push({ z: c.z, f: () => {
+      const p = P(c.x, c.y, c.z); if (!p) return;
+      const r = 0.35 * p[2], w = Math.abs(Math.cos(ui.t * 4 + c.z)) * r + r * 0.15;
+      g.fillStyle = rgb([255, 205, 30], 1, clamp((p[3] - 12) / 85, 0, 1));
+      g.beginPath(); g.ellipse(p[0], p[1], w, r, 0, 0, 7); g.fill();
+    } });
+    items.push({ z: 0, f: () => this.player(P, game, ui) });
+    items.sort((a, b) => a.z - b.z);
+    for (const it of items) it.f();
+    g.restore();
+
+    if (ui.flash > 0) { g.fillStyle = 'rgba(255,40,40,' + (ui.flash * 0.5) + ')'; g.fillRect(0, 0, W, H); }
+    this.gauges(ui);
+  }
+  player(P, game, ui) {
+    const g = this.g, p = P(game.x, game.y, 0); if (!p) return;
+    const s = p[2], sc = game.scaleY, fx = p[0], fy = p[1];
+    const sh = P(game.x, 0, 0);
+    g.fillStyle = 'rgba(0,0,0,' + (0.35 * (1 - Math.min(1, game.y / 2.5))) + ')';
+    g.beginPath(); g.ellipse(sh[0], sh[1], 0.5 * s, 0.14 * s, 0, 0, 7); g.fill();
+    const sw = game.y > 0.05 ? 0 : Math.sin(game.dist * 1.6) * 0.14 * s;
+    g.fillStyle = '#1f3a8a';
+    g.fillRect(fx - 0.26 * s + sw, fy - 0.5 * s * sc, 0.2 * s, 0.5 * s * sc);
+    g.fillRect(fx + 0.06 * s - sw, fy - 0.5 * s * sc, 0.2 * s, 0.5 * s * sc);
+    g.fillStyle = '#3b82ff';
+    const bx = fx - 0.36 * s, by = fy - 1.42 * s * sc, bw = 0.72 * s, bh = 0.98 * s * sc;
+    g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw, bh, 0.16 * s); else g.rect(bx, by, bw, bh); g.fill();
+    g.fillStyle = '#ffd1a6';
+    g.beginPath(); g.arc(fx, fy - 1.58 * s * sc, 0.27 * s * (0.6 + 0.4 * sc), 0, 7); g.fill();
+    g.fillStyle = '#12151f';
+    g.fillRect(fx - 0.17 * s, fy - 1.64 * s * sc, 0.34 * s, 0.09 * s * sc);
+  }
+  gauges(ui) {
+    const g = this.g, W = this.W, H = this.H;
+    if (!ui.tracking) return;
+    // полоса шагов
+    const bw = Math.min(340, W * 0.72), bx = (W - bw) / 2, by = H - 104, R = 0.25, half = bw / 2;
+    const thr = an.cfg.step / an.cfg.ss, tw = clamp(thr / R, 0.05, 1) * half;
+    g.globalAlpha = 0.8;
+    g.fillStyle = 'rgba(80,140,255,.55)'; g.fillRect(bx, by, half - tw, 12);
+    g.fillStyle = 'rgba(70,220,130,.55)'; g.fillRect(bx + half - tw, by, tw * 2, 12);
+    g.fillStyle = 'rgba(255,150,70,.55)'; g.fillRect(bx + half + tw, by, half - tw, 12);
+    g.fillStyle = '#fff'; g.fillRect(bx + half + clamp(an.lat / R, -1, 1) * half - 3, by - 6, 6, 24);
+    // вертикальная шкала прыжок/присед
+    const gx = 18, gh = 130, gy = H * 0.42, mid = gy + gh / 2, RV = 0.35;
+    const jt = an.cfg.jump / an.cfg.sj / RV * gh / 2, ct = an.cfg.crouch / an.cfg.sc / RV * gh / 2;
+    g.fillStyle = 'rgba(70,220,130,.5)'; g.fillRect(gx, gy, 10, gh / 2 - jt);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(gx, mid - jt, 10, jt + ct);
+    g.fillStyle = 'rgba(255,150,70,.5)'; g.fillRect(gx, mid + ct, 10, gh / 2 - ct);
+    const v = an.rise > 0 ? an.rise : Math.min(an.riseUp, 0);
+    g.fillStyle = '#fff'; g.fillRect(gx - 5, mid - clamp(v / RV, -1, 1) * gh / 2 - 2, 20, 4);
+    g.globalAlpha = 1;
+  }
+}
+const R = new Renderer($('game'));
+addEventListener('resize', () => R.resize());
+
+/* ---------- логика состояний ---------- */
+function toIdle() {
+  setState('idle'); game.reset();
+  msg('Подпрыгните,<br>чтобы начать', S.camOn ? '' : 'или смахните вверх / нажмите Пробел');
+}
+function startWizard() {
+  if (!S.camOn) { msg('Для калибровки нужна камера'); setTimeout(() => { if (S.state === 'idle') toIdle(); }, 1800); return; }
+  wiz.reset(); game.reset(); setState('wizard');
+}
+function startCountdown() {
+  game.reset();
+  if (!S.camOn) { startPlay(); return; }
+  S.cd = 3.2; S.cdSamples = []; setState('countdown');
+}
+function startPlay() {
+  game.reset(); S.kbLane = 1; setState('play'); msg(''); beep(660, 0.15, 'triangle', 0.18, 990);
+}
+function die() {
+  setState('dead'); S.deadT = 0; S.flash = 1; R.shake = 1;
+  S.best = Math.max(S.best, game.score); save();
+  beep(140, 0.5, 'sawtooth', 0.22, 50); vib(250);
+  msg('Игра окончена', 'Очки: ' + game.score + ' · Монеты: ' + game.coins + '<br>Подпрыгните или коснитесь экрана');
+}
+const tracking = () => S.camOn && an.present;
+
+function inputs() {
+  const ev = an.consume();
+  let jump = S.kbJump; S.kbJump = false;
+  const trk = tracking();
+  let lane = game.lane, crouch = S.kbCrouch > 0, crouchStart = false;
+  if (trk) {
+    if (ev.jump) jump = true;
+    if (ev.crouch) crouchStart = true;
+    crouch = crouch || an.crouching;
+    lane = an.laneFor(game.lane);
+    S.kbLane = lane;
+  } else lane = S.kbLane;
+  return { lane, jump, crouch, crouchStart };
+}
+
+function update(dt) {
+  S.kbCrouch = Math.max(0, S.kbCrouch - dt);
+  S.flash = Math.max(0, S.flash - dt * 2);
+  const inp = inputs();
+  const trk = tracking();
+  switch (S.state) {
+    case 'idle':
+      game.dist += 6 * dt; game.lane = inp.lane; game.x += (LANES[game.lane] - game.x) * Math.min(1, 18 * dt);
+      if (S.camOn && !trk) msg('Вас не видно', 'встаньте в кадр');
+      else if (S.camOn) msg('Подпрыгните,<br>чтобы начать', '');
+      if (inp.jump) { if (!S.calibrated && S.camOn) startWizard(); else startCountdown(); }
+      break;
+    case 'wizard': {
+      wiz.update(dt);
+      game.dist += 4 * dt;
+      if (wiz.say) { speak(WZ_VOICE[wiz.say]); beep(520, 0.12, 'triangle'); }
+      if (wiz.stepDone) { beep(880, 0.15, 'triangle', 0.18, 1200); vib(40); }
+      if (wiz.done) { S.calibrated = true; save(); beep(660, 0.3, 'triangle', 0.2, 1320); speak('Калибровка готова'); toIdle(); break; }
+      const n = wiz.i + 1;
+      msg(WZ_TEXT[wiz.name], 'Шаг ' + n + ' из 5' + (wiz.msg ? ' · ' + wiz.msg : ''));
+      break;
+    }
+    case 'countdown': {
+      game.dist += 3 * dt;
+      if (!trk) { S.cd = 3.2; S.cdSamples = []; msg('Встаньте в кадр', 'во весь рост'); break; }
+      const before = Math.ceil(S.cd); S.cd -= dt; if (S.cd < 2.4) S.cdSamples.push({ ...an.sig });   // первые 0,8 с — приземление после прыжка
+      const now = Math.ceil(S.cd);
+      if (now !== before && now > 0) beep(600, 0.08, 'square', 0.1);
+      msg(String(Math.max(1, now)), 'Встаньте по центру и замрите');
+      if (S.cd <= 0) {
+        if (S.cdSamples.length < 5) { S.cd = 3.2; S.cdSamples = []; break; }
+        const xs = S.cdSamples.map(s => s.x), us = S.cdSamples.map(s => s.up), Hs = S.cdSamples.map(s => s.H);
+        const H = median(Hs), fs = S.cdSamples.map(s => s.feet).filter(v => v != null);
+        if (Math.max(...xs) - Math.min(...xs) > 0.08 || Math.max(...us) - Math.min(...us) > 0.15 * Math.max(H, 0.12)) { S.cd = 3.2; S.cdSamples = []; msg('Стойте неподвижно'); break; }
+        an.setBase({ x: median(xs), up: median(us), H, feet: fs.length > S.cdSamples.length / 2 ? median(fs) : null });
+        startPlay();
+      }
+      break;
+    }
+    case 'play': {
+      const out = game.update(dt, inp);
+      for (const e of out) {
+        if (e === 'coin') { beep(1000, 0.08, 'triangle', 0.12, 1500); vib(8); }
+        else if (e === 'jump') beep(380, 0.15, 'triangle', 0.12, 700);
+        else if (e === 'crash') die();
+      }
+      if (inp.crouchStart) beep(220, 0.12, 'triangle', 0.1, 140);
+      break;
+    }
+    case 'dead':
+      S.deadT += dt;
+      game.x += (LANES[inp.lane] - game.x) * Math.min(1, 18 * dt);
+      if (S.deadT > 1.0 && inp.jump) { startCountdown(); }
+      break;
+    case 'pause': break;
+  }
+}
+
+/* ---------- главный цикл ---------- */
+let last = performance.now() / 1000, uiT = 0;
+function frame(ts) {
+  const now = ts / 1000, dt = Math.min(0.05, now - last); last = now; uiT += dt;
+  if (S.state !== 'start') {
+    detect(ts);
+    if (S.camOn && now - S.lastSeen > 0.6 && an.present) an.feed(null, 0);
+    if (!S.paused) update(dt);
+    R.draw(game, S.paused ? 0.0001 : dt, { t: uiT, tracking: tracking(), flash: S.flash });
+    S.hudT += dt;
+    if (S.hudT > 0.12) {
+      S.hudT = 0;
+      $('score').textContent = 'Очки: ' + game.score;
+      $('sub').textContent = 'Монеты ' + game.coins + ' · Рекорд ' + Math.max(S.best, game.score);
+      $('dbg').textContent = S.camOn ? ('ИИ ' + S.detFps.toFixed(0) + ' к/с · ' + S.detMs.toFixed(0) + ' мс · ' + (S.delegate || '…')) : 'Без камеры';
+      const pt = $('pipTxt');
+      pt.style.top = ($('pip').getBoundingClientRect().bottom + 4) + 'px';
+      pt.textContent = S.camOn ? (an.present ? '' : 'Вас не видно') : '';
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- управление: клавиши и свайпы (запасной вариант) ---------- */
+function kbAction(a) {
+  if (S.state === 'start') return;
+  if (a === 'left') S.kbLane = Math.max(0, S.kbLane - 1);
+  else if (a === 'right') S.kbLane = Math.min(2, S.kbLane + 1);
+  else if (a === 'jump') S.kbJump = true;
+  else if (a === 'down') S.kbCrouch = 0.5;
+}
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'a') kbAction('left');
+  else if (k === 'ArrowRight' || k === 'd') kbAction('right');
+  else if (k === 'ArrowUp' || k === 'w' || k === ' ' || k === 'Enter') kbAction('jump');
+  else if (k === 'ArrowDown' || k === 's') kbAction('down');
+  else if (k === 'p') togglePause();
+  else if (k === 'k') startWizard();
+});
+let tx = 0, ty = 0, tt = 0;
+$('game').addEventListener('touchstart', e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; tt = performance.now(); }, { passive: true });
+$('game').addEventListener('touchend', e => {
+  const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+  if (Math.abs(dx) < 24 && Math.abs(dy) < 24) { if (performance.now() - tt < 350) kbAction('jump'); return; }
+  if (Math.abs(dx) > Math.abs(dy)) kbAction(dx > 0 ? 'right' : 'left'); else kbAction(dy < 0 ? 'jump' : 'down');
+}, { passive: true });
+
+/* ---------- кнопки ---------- */
+function togglePause() {
+  if (!['play', 'idle', 'countdown'].includes(S.state) && !S.paused) return;
+  S.paused = !S.paused; $('bPause').firstChild.textContent = S.paused ? '▶' : '⏸';
+  if (S.paused) msg('Пауза', 'нажмите ▶ чтобы продолжить'); else if (S.state === 'play') msg('');
+}
+$('bPause').onclick = togglePause;
+$('bCal').onclick = () => { S.paused = false; startWizard(); };
+$('bSkip').onclick = () => wiz.skip();
+$('bPip').onclick = () => { const p = $('pip'); if (p.classList.contains('off')) { S.showPip = true; p.classList.remove('off'); } else p.classList.toggle('big'); };
+$('bPip').ondblclick = () => { S.showPip = false; $('pip').classList.add('off'); save(); };
+$('pip').onclick = () => $('pip').classList.toggle('big');
+$('bFull').onclick = () => { const d = document.documentElement; try { document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen(); } catch (e) {} };
+$('bCam').onclick = async () => {
+  S.facing = S.facing === 'user' ? 'environment' : 'user';
+  try { await startCamera(); save(); } catch (e) { msg('Не удалось сменить камеру'); }
+};
+$('bSet').onclick = () => { fillSheet(); $('sheet').classList.add('open'); };
+$('bClose').onclick = () => { $('sheet').classList.remove('open'); save(); };
+$('bReset').onclick = () => { Object.assign(an.cfg, { step: 0.07, jump: 0.07, crouch: 0.12, crouchRel: 0.07 }); S.calibrated = false; save(); $('sheet').classList.remove('open'); startWizard(); };
+function fillSheet() {
+  $('sJ').value = an.cfg.sj; $('sC').value = an.cfg.sc; $('sS').value = an.cfg.ss;
+  $('oSound').checked = S.sound; $('oVoice').checked = S.voice; $('oVib').checked = S.vib;
+  $('oUpper').checked = an.cfg.upper; $('oInv').checked = an.cfg.invert;
+}
+$('sJ').oninput = e => { an.cfg.sj = +e.target.value; };
+$('sC').oninput = e => { an.cfg.sc = +e.target.value; };
+$('sS').oninput = e => { an.cfg.ss = +e.target.value; };
+$('oSound').onchange = e => { S.sound = e.target.checked; };
+$('oVoice').onchange = e => { S.voice = e.target.checked; };
+$('oVib').onchange = e => { S.vib = e.target.checked; };
+$('oUpper').onchange = e => { an.cfg.upper = e.target.checked; if (an.sig) an.setBase(an.sig); };
+$('oInv').onchange = e => { an.cfg.invert = e.target.checked; };
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.state === 'play' && !S.paused) togglePause(); });
+
+/* ---------- старт ---------- */
+document.querySelectorAll('#facing button').forEach(b => b.onclick = () => {
+  S.facing = b.dataset.f; document.querySelectorAll('#facing button').forEach(x => x.classList.toggle('on', x === b));
+});
+async function wake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
+function closeStart() { $('start').style.display = 'none'; wake(); audio() && audio().resume && audio().resume(); }
+$('bStartNo').onclick = () => { closeStart(); S.camOn = false; $('pip').classList.add('off'); toIdle(); };
+$('bStartCam').onclick = async () => {
+  const err = $('err'); err.textContent = '';
+  const btn = $('bStartCam'); btn.disabled = true; btn.textContent = '⏳ Запуск камеры…';
+  try {
+    audio();
+    await startCamera();
+    btn.textContent = '⏳ Загрузка нейросети…';
+    await initLandmarker();
+    closeStart();
+    toIdle();
+    if (!S.calibrated) { msg('Сначала калибровка', 'подпрыгните, чтобы начать'); }
+  } catch (e) {
+    err.textContent = (e && e.message ? e.message : String(e)) + ' Можно играть без камеры.';
+    btn.disabled = false; btn.textContent = '📷 Попробовать снова';
+    stopCamera();
+  }
+};
+load();
+document.querySelectorAll('#facing button').forEach(x => x.classList.toggle('on', x.dataset.f === S.facing));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
