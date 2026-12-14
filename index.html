@@ -12,96 +12,96 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;touch-action:none;color:#fff;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;left:calc(12px + var(--ins-l));top:calc(8px + var(--ins-t));z-index:2;pointer-events:none;
+#hr_game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hr_hud{position:fixed;left:calc(12px + var(--ins-l));top:calc(8px + var(--ins-t));z-index:2;pointer-events:none;
   text-shadow:0 2px 6px #000,0 0 2px #000}
-#score{font-size:clamp(22px,6vw,34px);font-weight:800}
-#sub{font-size:clamp(13px,3.6vw,18px);opacity:.95}
-#dbg{font-size:11px;opacity:.7;margin-top:4px}
-#pip{position:fixed;right:calc(10px + var(--ins-r));top:calc(10px + var(--ins-t));z-index:3;width:30vw;min-width:104px;max-width:200px;
+#hr_score{font-size:clamp(22px,6vw,34px);font-weight:800}
+#hr_sub{font-size:clamp(13px,3.6vw,18px);opacity:.95}
+#hr_dbg{font-size:11px;opacity:.7;margin-top:4px}
+#hr_pip{position:fixed;right:calc(10px + var(--ins-r));top:calc(10px + var(--ins-t));z-index:3;width:30vw;min-width:104px;max-width:200px;
   aspect-ratio:4/3;border:3px solid #ff5252;border-radius:14px;overflow:hidden;background:#000;transform:scaleX(-1);
   box-shadow:0 4px 16px rgba(0,0,0,.5);transition:width .2s,border-color .2s}
-#pip.ok{border-color:#3ddc84}
-#pip.big{width:64vw;max-width:440px}
-#pip.off{display:none}
-#pip video,#pip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-#pipTxt{position:fixed;right:calc(10px + var(--ins-r));z-index:3;font-size:11px;text-shadow:0 1px 3px #000;opacity:.85;pointer-events:none;text-align:right}
-#msg{position:fixed;left:0;right:0;top:34%;z-index:2;text-align:center;font-weight:800;line-height:1.15;
+#hr_pip.ok{border-color:#3ddc84}
+#hr_pip.big{width:64vw;max-width:440px}
+#hr_pip.off{display:none}
+#hr_pip video,#hr_pip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#hr_pipTxt{position:fixed;right:calc(10px + var(--ins-r));z-index:3;font-size:11px;text-shadow:0 1px 3px #000;opacity:.85;pointer-events:none;text-align:right}
+#hr_msg{position:fixed;left:0;right:0;top:34%;z-index:2;text-align:center;font-weight:800;line-height:1.15;
   font-size:clamp(26px,7.4vw,54px);text-shadow:0 3px 10px #000,0 0 3px #000;pointer-events:none;padding:0 16px}
-#msg small{display:block;font-size:.42em;font-weight:600;opacity:.92;margin-top:10px}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+#hr_msg small{display:block;font-size:.42em;font-weight:600;opacity:.92;margin-top:10px}
+#hr_bar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
   padding:8px calc(8px + var(--ins-r)) calc(10px + var(--ins-b)) calc(8px + var(--ins-l))}
 button{font:inherit;color:#fff;cursor:pointer}
-#bar button{min-width:58px;height:50px;padding:0 10px;border:0;border-radius:14px;background:rgba(15,22,48,.72);
+#hr_bar button{min-width:58px;height:50px;padding:0 10px;border:0;border-radius:14px;background:rgba(15,22,48,.72);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:12px;line-height:1.1}
-#bar button b{display:block;font-size:19px;font-weight:400}
-#bar button:active{background:rgba(60,90,200,.8)}
-#bar button.hide{display:none}
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(10,15,35,.97);border-radius:20px 20px 0 0;
+#hr_bar button b{display:block;font-size:19px;font-weight:400}
+#hr_bar button:active{background:rgba(60,90,200,.8)}
+#hr_bar button.hide{display:none}
+#hr_sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(10,15,35,.97);border-radius:20px 20px 0 0;
   padding:16px 18px calc(18px + var(--ins-b));transform:translateY(105%);transition:transform .25s;max-height:78%;overflow:auto;touch-action:pan-y}
-#sheet.open{transform:none}
-#sheet h3{margin:0 0 10px;font-size:18px}
-#sheet label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-size:14px}
-#sheet input[type=range]{width:52%}
-#sheet .row{display:flex;gap:10px;margin-top:14px}
+#hr_sheet.open{transform:none}
+#hr_sheet h3{margin:0 0 10px;font-size:18px}
+#hr_sheet label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-size:14px}
+#hr_sheet input[type=range]{width:52%}
+#hr_sheet .row{display:flex;gap:10px;margin-top:14px}
 .btn{border:0;border-radius:12px;padding:12px 16px;background:#2c5cff;font-weight:700;font-size:15px}
 .btn.alt{background:#2a3358}
-#start{position:fixed;inset:0;z-index:8;background:radial-gradient(circle at 50% 20%,#1b2a66,#0b1020 70%);display:flex;
+#hr_start{position:fixed;inset:0;z-index:8;background:radial-gradient(circle at 50% 20%,#1b2a66,#0b1020 70%);display:flex;
   flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto}
-#start h1{margin:0;font-size:clamp(30px,9vw,52px)}
-#start p{margin:0;max-width:520px;opacity:.88;font-size:15px;line-height:1.4}
-#start .btn{width:min(86vw,360px);font-size:17px;padding:15px}
-#start .note{font-size:12px;opacity:.6}
-#start .seg{display:flex;gap:8px}
-#start .seg button{border:2px solid #2a3358;background:transparent;border-radius:10px;padding:8px 14px;font-size:14px}
-#start .seg button.on{border-color:#3ddc84;background:rgba(61,220,132,.15)}
-#err{color:#ff8a80;font-size:14px;min-height:18px;max-width:520px}
+#hr_start h1{margin:0;font-size:clamp(30px,9vw,52px)}
+#hr_start p{margin:0;max-width:520px;opacity:.88;font-size:15px;line-height:1.4}
+#hr_start .btn{width:min(86vw,360px);font-size:17px;padding:15px}
+#hr_start .note{font-size:12px;opacity:.6}
+#hr_start .seg{display:flex;gap:8px}
+#hr_start .seg button{border:2px solid #2a3358;background:transparent;border-radius:10px;padding:8px 14px;font-size:14px}
+#hr_start .seg button.on{border-color:#3ddc84;background:rgba(61,220,132,.15)}
+#hr_err{color:#ff8a80;font-size:14px;min-height:18px;max-width:520px}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="hr_game"></canvas>
 
-<div id="hud"><div id="score">Очки: 0</div><div id="sub"></div><div id="dbg"></div></div>
+<div id="hr_hud"><div id="hr_score">Очки: 0</div><div id="hr_sub"></div><div id="hr_dbg"></div></div>
 
-<div id="pip" class="off"><video id="video" playsinline muted autoplay></video><canvas id="skel"></canvas></div>
-<div id="pipTxt"></div>
+<div id="hr_pip" class="off"><video id="hr_video" playsinline muted autoplay></video><canvas id="hr_skel"></canvas></div>
+<div id="hr_pipTxt"></div>
 
-<div id="msg"></div>
+<div id="hr_msg"></div>
 
-<div id="bar">
-  <button id="bCal"><b>🎯</b>Калибровка</button>
-  <button id="bSkip" class="hide"><b>⏭</b>Пропустить</button>
-  <button id="bPause"><b>⏸</b>Пауза</button>
-  <button id="bCam"><b>🔄</b>Камера</button>
-  <button id="bPip"><b>🔍</b>Окно</button>
-  <button id="bSet"><b>⚙️</b>Настройки</button>
-  <button id="bFull"><b>⛶</b>Экран</button>
+<div id="hr_bar">
+  <button id="hr_bCal"><b>🎯</b>Калибровка</button>
+  <button id="hr_bSkip" class="hide"><b>⏭</b>Пропустить</button>
+  <button id="hr_bPause"><b>⏸</b>Пауза</button>
+  <button id="hr_bCam"><b>🔄</b>Камера</button>
+  <button id="hr_bPip"><b>🔍</b>Окно</button>
+  <button id="hr_bSet"><b>⚙️</b>Настройки</button>
+  <button id="hr_bFull"><b>⛶</b>Экран</button>
 </div>
 
-<div id="sheet">
+<div id="hr_sheet">
   <h3>Настройки</h3>
-  <label>Чувствительность прыжка <input type="range" id="sJ" min="0.5" max="2" step="0.1"></label>
-  <label>Чувствительность приседа <input type="range" id="sC" min="0.5" max="2" step="0.1"></label>
-  <label>Чувствительность шагов <input type="range" id="sS" min="0.5" max="2" step="0.1"></label>
-  <label>Звук <input type="checkbox" id="oSound"></label>
-  <label>Голосовые подсказки <input type="checkbox" id="oVoice"></label>
-  <label>Вибрация <input type="checkbox" id="oVib"></label>
-  <label>Режим «верх тела» (близко к телефону) <input type="checkbox" id="oUpper"></label>
-  <label>Инверсия влево/вправо <input type="checkbox" id="oInv"></label>
+  <label>Чувствительность прыжка <input type="range" id="hr_sJ" min="0.5" max="2" step="0.1"></label>
+  <label>Чувствительность приседа <input type="range" id="hr_sC" min="0.5" max="2" step="0.1"></label>
+  <label>Чувствительность шагов <input type="range" id="hr_sS" min="0.5" max="2" step="0.1"></label>
+  <label>Звук <input type="checkbox" id="hr_oSound"></label>
+  <label>Голосовые подсказки <input type="checkbox" id="hr_oVoice"></label>
+  <label>Вибрация <input type="checkbox" id="hr_oVib"></label>
+  <label>Режим «верх тела» (близко к телефону) <input type="checkbox" id="hr_oUpper"></label>
+  <label>Инверсия влево/вправо <input type="checkbox" id="hr_oInv"></label>
   <div class="row">
-    <button class="btn alt" id="bReset">Сбросить калибровку</button>
-    <button class="btn" id="bClose">Закрыть</button>
+    <button class="btn alt" id="hr_bReset">Сбросить калибровку</button>
+    <button class="btn" id="hr_bClose">Закрыть</button>
   </div>
 </div>
 
-<div id="start">
+<div id="hr_start">
   <h1>🏃 Human Runner</h1>
   <p>Игра управляется движениями тела: <b>шаг влево/вправо</b> — смена полосы, <b>прыжок</b> — перепрыгнуть барьер, <b>присед</b> — пролезть под балкой.</p>
   <p>Поставьте телефон на подставку на расстоянии 2–3 м так, чтобы было видно всё тело. Для игры вплотную к телефону включите «верх тела» в настройках.</p>
-  <div class="seg" id="facing"><button data-f="user" class="on">Фронтальная камера</button><button data-f="environment">Основная камера</button></div>
-  <button class="btn" id="bStartCam">📷 Включить камеру и играть</button>
-  <button class="btn alt" id="bStartNo">👆 Играть без камеры (свайпы)</button>
-  <div id="err"></div>
+  <div class="seg" id="hr_facing"><button data-f="user" class="on">Фронтальная камера</button><button data-f="environment">Основная камера</button></div>
+  <button class="btn" id="hr_bStartCam">📷 Включить камеру и играть</button>
+  <button class="btn alt" id="hr_bStartNo">👆 Играть без камеры (свайпы)</button>
+  <div id="hr_err"></div>
   <div class="note">Камере нужен HTTPS и разрешение. Нейросеть (~6 МБ) загружается при первом запуске. Видео никуда не отправляется — всё считается на телефоне.</div>
 </div>
 
@@ -414,15 +414,15 @@ function speak(t) {
 function vib(ms) { if (S.vib && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
 
 /* ---------- сообщения ---------- */
-function msg(t, sub) { $('msg').innerHTML = t ? t + (sub ? '<small>' + sub + '</small>' : '') : ''; }
+function msg(t, sub) { $('hr_msg').innerHTML = t ? t + (sub ? '<small>' + sub + '</small>' : '') : ''; }
 function setState(s) {
   S.state = s;
-  $('bSkip').classList.toggle('hide', s !== 'wizard');
-  $('bPause').firstChild.textContent = S.paused ? '▶' : '⏸';
+  $('hr_bSkip').classList.toggle('hide', s !== 'wizard');
+  $('hr_bPause').firstChild.textContent = S.paused ? '▶' : '⏸';
 }
 
 /* ---------- камера и нейросеть ---------- */
-const video = $('video'), skel = $('skel'), sctx = skel.getContext('2d');
+const video = $('hr_video'), skel = $('hr_skel'), sctx = skel.getContext('2d');
 let stream = null;
 
 async function startCamera() {
@@ -433,10 +433,10 @@ async function startCamera() {
   await video.play();
   if (!video.videoWidth) await new Promise(r => { video.onloadedmetadata = () => r(); });
   const vw = video.videoWidth, vh = video.videoHeight;
-  $('pip').style.aspectRatio = vw + '/' + vh;
+  $('hr_pip').style.aspectRatio = vw + '/' + vh;
   skel.width = 320; skel.height = Math.round(320 * vh / vw);
   S.lastVT = -1; S.camOn = true;
-  $('pip').classList.toggle('off', !S.showPip);
+  $('hr_pip').classList.toggle('off', !S.showPip);
 }
 function stopCamera() {
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
@@ -494,7 +494,7 @@ function detect(nowMs) {
   const m = computeMetrics(lm, video.videoWidth / video.videoHeight);
   if (m) S.lastSeen = nowMs / 1000;
   an.feed(m, nowMs / 1000);
-  $('pip').classList.toggle('ok', !!m);
+  $('hr_pip').classList.toggle('ok', !!m);
 }
 
 /* ---------- рендер (псевдо-3D на canvas) ---------- */
@@ -634,7 +634,7 @@ class Renderer {
     g.globalAlpha = 1;
   }
 }
-const R = new Renderer($('game'));
+const R = new Renderer($('hr_game'));
 addEventListener('resize', () => R.resize());
 
 /* ---------- логика состояний ---------- */
@@ -747,11 +747,11 @@ function frame(ts) {
     S.hudT += dt;
     if (S.hudT > 0.12) {
       S.hudT = 0;
-      $('score').textContent = 'Очки: ' + game.score;
-      $('sub').textContent = 'Монеты ' + game.coins + ' · Рекорд ' + Math.max(S.best, game.score);
-      $('dbg').textContent = S.camOn ? ('ИИ ' + S.detFps.toFixed(0) + ' к/с · ' + S.detMs.toFixed(0) + ' мс · ' + (S.delegate || '…')) : 'Без камеры';
-      const pt = $('pipTxt');
-      pt.style.top = ($('pip').getBoundingClientRect().bottom + 4) + 'px';
+      $('hr_score').textContent = 'Очки: ' + game.score;
+      $('hr_sub').textContent = 'Монеты ' + game.coins + ' · Рекорд ' + Math.max(S.best, game.score);
+      $('hr_dbg').textContent = S.camOn ? ('ИИ ' + S.detFps.toFixed(0) + ' к/с · ' + S.detMs.toFixed(0) + ' мс · ' + (S.delegate || '…')) : 'Без камеры';
+      const pt = $('hr_pipTxt');
+      pt.style.top = ($('hr_pip').getBoundingClientRect().bottom + 4) + 'px';
       pt.textContent = S.camOn ? (an.present ? '' : 'Вас не видно') : '';
     }
   }
@@ -776,8 +776,8 @@ addEventListener('keydown', e => {
   else if (k === 'k') startWizard();
 });
 let tx = 0, ty = 0, tt = 0;
-$('game').addEventListener('touchstart', e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; tt = performance.now(); }, { passive: true });
-$('game').addEventListener('touchend', e => {
+$('hr_game').addEventListener('touchstart', e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; tt = performance.now(); }, { passive: true });
+$('hr_game').addEventListener('touchend', e => {
   const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
   if (Math.abs(dx) < 24 && Math.abs(dy) < 24) { if (performance.now() - tt < 350) kbAction('jump'); return; }
   if (Math.abs(dx) > Math.abs(dy)) kbAction(dx > 0 ? 'right' : 'left'); else kbAction(dy < 0 ? 'jump' : 'down');
@@ -786,48 +786,48 @@ $('game').addEventListener('touchend', e => {
 /* ---------- кнопки ---------- */
 function togglePause() {
   if (!['play', 'idle', 'countdown'].includes(S.state) && !S.paused) return;
-  S.paused = !S.paused; $('bPause').firstChild.textContent = S.paused ? '▶' : '⏸';
+  S.paused = !S.paused; $('hr_bPause').firstChild.textContent = S.paused ? '▶' : '⏸';
   if (S.paused) msg('Пауза', 'нажмите ▶ чтобы продолжить'); else if (S.state === 'play') msg('');
 }
-$('bPause').onclick = togglePause;
-$('bCal').onclick = () => { S.paused = false; startWizard(); };
-$('bSkip').onclick = () => wiz.skip();
-$('bPip').onclick = () => { const p = $('pip'); if (p.classList.contains('off')) { S.showPip = true; p.classList.remove('off'); } else p.classList.toggle('big'); };
-$('bPip').ondblclick = () => { S.showPip = false; $('pip').classList.add('off'); save(); };
-$('pip').onclick = () => $('pip').classList.toggle('big');
-$('bFull').onclick = () => { const d = document.documentElement; try { document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen(); } catch (e) {} };
-$('bCam').onclick = async () => {
+$('hr_bPause').onclick = togglePause;
+$('hr_bCal').onclick = () => { S.paused = false; startWizard(); };
+$('hr_bSkip').onclick = () => wiz.skip();
+$('hr_bPip').onclick = () => { const p = $('hr_pip'); if (p.classList.contains('off')) { S.showPip = true; p.classList.remove('off'); } else p.classList.toggle('big'); };
+$('hr_bPip').ondblclick = () => { S.showPip = false; $('hr_pip').classList.add('off'); save(); };
+$('hr_pip').onclick = () => $('hr_pip').classList.toggle('big');
+$('hr_bFull').onclick = () => { const d = document.documentElement; try { document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen(); } catch (e) {} };
+$('hr_bCam').onclick = async () => {
   S.facing = S.facing === 'user' ? 'environment' : 'user';
   try { await startCamera(); save(); } catch (e) { msg('Не удалось сменить камеру'); }
 };
-$('bSet').onclick = () => { fillSheet(); $('sheet').classList.add('open'); };
-$('bClose').onclick = () => { $('sheet').classList.remove('open'); save(); };
-$('bReset').onclick = () => { Object.assign(an.cfg, { step: 0.07, jump: 0.07, crouch: 0.12, crouchRel: 0.07 }); S.calibrated = false; save(); $('sheet').classList.remove('open'); startWizard(); };
+$('hr_bSet').onclick = () => { fillSheet(); $('hr_sheet').classList.add('open'); };
+$('hr_bClose').onclick = () => { $('hr_sheet').classList.remove('open'); save(); };
+$('hr_bReset').onclick = () => { Object.assign(an.cfg, { step: 0.07, jump: 0.07, crouch: 0.12, crouchRel: 0.07 }); S.calibrated = false; save(); $('hr_sheet').classList.remove('open'); startWizard(); };
 function fillSheet() {
-  $('sJ').value = an.cfg.sj; $('sC').value = an.cfg.sc; $('sS').value = an.cfg.ss;
-  $('oSound').checked = S.sound; $('oVoice').checked = S.voice; $('oVib').checked = S.vib;
-  $('oUpper').checked = an.cfg.upper; $('oInv').checked = an.cfg.invert;
+  $('hr_sJ').value = an.cfg.sj; $('hr_sC').value = an.cfg.sc; $('hr_sS').value = an.cfg.ss;
+  $('hr_oSound').checked = S.sound; $('hr_oVoice').checked = S.voice; $('hr_oVib').checked = S.vib;
+  $('hr_oUpper').checked = an.cfg.upper; $('hr_oInv').checked = an.cfg.invert;
 }
-$('sJ').oninput = e => { an.cfg.sj = +e.target.value; };
-$('sC').oninput = e => { an.cfg.sc = +e.target.value; };
-$('sS').oninput = e => { an.cfg.ss = +e.target.value; };
-$('oSound').onchange = e => { S.sound = e.target.checked; };
-$('oVoice').onchange = e => { S.voice = e.target.checked; };
-$('oVib').onchange = e => { S.vib = e.target.checked; };
-$('oUpper').onchange = e => { an.cfg.upper = e.target.checked; if (an.sig) an.setBase(an.sig); };
-$('oInv').onchange = e => { an.cfg.invert = e.target.checked; };
+$('hr_sJ').oninput = e => { an.cfg.sj = +e.target.value; };
+$('hr_sC').oninput = e => { an.cfg.sc = +e.target.value; };
+$('hr_sS').oninput = e => { an.cfg.ss = +e.target.value; };
+$('hr_oSound').onchange = e => { S.sound = e.target.checked; };
+$('hr_oVoice').onchange = e => { S.voice = e.target.checked; };
+$('hr_oVib').onchange = e => { S.vib = e.target.checked; };
+$('hr_oUpper').onchange = e => { an.cfg.upper = e.target.checked; if (an.sig) an.setBase(an.sig); };
+$('hr_oInv').onchange = e => { an.cfg.invert = e.target.checked; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.state === 'play' && !S.paused) togglePause(); });
 
 /* ---------- старт ---------- */
-document.querySelectorAll('#facing button').forEach(b => b.onclick = () => {
-  S.facing = b.dataset.f; document.querySelectorAll('#facing button').forEach(x => x.classList.toggle('on', x === b));
+document.querySelectorAll('#hr_facing button').forEach(b => b.onclick = () => {
+  S.facing = b.dataset.f; document.querySelectorAll('#hr_facing button').forEach(x => x.classList.toggle('on', x === b));
 });
 async function wake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
-function closeStart() { $('start').style.display = 'none'; wake(); audio() && audio().resume && audio().resume(); }
-$('bStartNo').onclick = () => { closeStart(); S.camOn = false; $('pip').classList.add('off'); toIdle(); };
-$('bStartCam').onclick = async () => {
-  const err = $('err'); err.textContent = '';
-  const btn = $('bStartCam'); btn.disabled = true; btn.textContent = '⏳ Запуск камеры…';
+function closeStart() { $('hr_start').style.display = 'none'; wake(); audio() && audio().resume && audio().resume(); }
+$('hr_bStartNo').onclick = () => { closeStart(); S.camOn = false; $('hr_pip').classList.add('off'); toIdle(); };
+$('hr_bStartCam').onclick = async () => {
+  const err = $('hr_err'); err.textContent = '';
+  const btn = $('hr_bStartCam'); btn.disabled = true; btn.textContent = '⏳ Запуск камеры…';
   try {
     audio();
     await startCamera();
@@ -843,7 +843,7 @@ $('bStartCam').onclick = async () => {
   }
 };
 load();
-document.querySelectorAll('#facing button').forEach(x => x.classList.toggle('on', x.dataset.f === S.facing));
+document.querySelectorAll('#hr_facing button').forEach(x => x.classList.toggle('on', x.dataset.f === S.facing));
 requestAnimationFrame(frame);
 </script>
 </body>
